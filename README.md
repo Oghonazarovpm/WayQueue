@@ -67,6 +67,26 @@ with Queue(":memory:") as q:
 
 ## Examples
 
+Run the [offline retry example](examples/offline.py) from the repository root,
+without installing dependencies or sending a message:
+
+```bash
+python -m examples.offline
+```
+
+Expected output:
+
+```text
+t=10: attempt 1: simulated failure
+t=29: no job ready
+t=30: attempt 2: simulated success: Class starts soon
+t=31: no job ready
+```
+
+It uses explicit timestamps and a temporary SQLite file that is removed when
+finished. The first attempt schedules a retry; the second completes it. No
+waiting, network access or real message delivery is involved.
+
 - [Telegram](https://github.com/Oghonazarovpm/WayQueue/blob/main/examples/telegram.py) sends one real message with BOT_TOKEN and CHAT_ID from the environment. Run again to process a due retry.
 - [Django](https://github.com/Oghonazarovpm/WayQueue/blob/main/examples/django_reminders.py) goes in an installed app's management/commands directory with package initializers. Set WAYQUEUE_PATH in settings to a writable database path. Run `python manage.py django_reminders --demo`.
 

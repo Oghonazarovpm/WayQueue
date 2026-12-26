@@ -37,6 +37,21 @@ class Tests(unittest.TestCase):
         self.assertIsNone(self.q.claim(now=11))
         self.assertEqual(self.q.claim(now=12)["attempts"],2)
 
+    def test_unicode_payload_retry(self):
+        key = "дарс-📚"
+        body = 'Пагоҳ дарси "Python" аст. 📚\nСоати 9:00.'
+        self.assertTrue(self.q.add(key, body, 1))
+        first = self.q.claim(now=1)
+        self.assertEqual((first["id"], first["body"], first["attempts"]),
+                         (key, body, 1))
+        self.assertTrue(self.q.finish(first, retry_at=3))
+        self.assertIsNone(self.q.claim(now=2))
+        retry = self.q.claim(now=3)
+        self.assertEqual((retry["id"], retry["body"], retry["attempts"]),
+                         (key, body, 2))
+        self.assertTrue(self.q.finish(retry))
+        self.assertIsNone(self.q.claim(now=4))
+
     def test_order(self):
         self.q.add("b","first",5)
         self.assertEqual(self.q.claim(now=10)["id"],"b")

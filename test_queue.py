@@ -37,6 +37,19 @@ class Tests(unittest.TestCase):
         self.assertIsNone(self.q.claim(now=11))
         self.assertEqual(self.q.claim(now=12)["attempts"],2)
 
+    def test_retry_after_restart(self):
+        first = self.q.claim(now=10)
+        self.assertEqual(first["attempts"], 1)
+        self.assertTrue(self.q.finish(first, retry_at=30))
+        self.q.close()
+        with closing(Queue(self.path)) as q:
+            self.assertIsNone(q.claim(now=29))
+            job = q.claim(now=30)
+            self.assertIsNotNone(job)
+            self.assertEqual(job["id"], "a")
+            self.assertEqual(job["body"], "hello")
+            self.assertEqual(job["attempts"], 2)
+
     def test_order(self):
         self.q.add("b","first",5)
         self.assertEqual(self.q.claim(now=10)["id"],"b")

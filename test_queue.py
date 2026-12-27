@@ -55,6 +55,25 @@ class Tests(unittest.TestCase):
             results = list(pool.map(worker, range(2)))
         self.assertEqual(results.count(None), 1)
 
+    def test_duplicate_key_across_writers(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        barrier = Barrier(2)
+
+        def writer(body):
+            with Queue(self.path) as q:
+                barrier.wait(timeout=10)
+                return body, q.add("shared", body, 5)
+
+        with ThreadPoolExecutor(2) as pool:
+            results = list(pool.map(writer, ("first", "second")))
+        winners = [body for body, inserted in results if inserted]
+        self.assertEqual(len(winners), 1)
+        job = self.q.claim(now=5)
+        self.assertEqual(job["id"], "shared")
+        self.assertEqual(job["body"], winners[0])
+        self.assertIsNone(self.q.claim(now=5))
+
     def test_invalid_inputs(self):
         with self.assertRaises(ValueError):
             self.q.add("", "bad", 0)

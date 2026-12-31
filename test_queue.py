@@ -144,6 +144,18 @@ class Tests(unittest.TestCase):
             self.assertIsNone(other.claim(now=89))
             self.assertTrue(other.claim(now=90))
 
+    def test_old_worker_cannot_extend_reclaimed_lease(self):
+        stale = self.q.claim(now=10, lease=5)
+        with Queue(self.path) as other:
+            current = other.claim(now=15, lease=10)
+            self.assertEqual(current["id"], stale["id"])
+            self.assertNotEqual(current["token"], stale["token"])
+            self.assertFalse(self.q.extend(stale, 100, now=16))
+            self.assertIsNone(self.q.claim(now=24))
+            reclaimed = self.q.claim(now=25)
+            self.assertEqual(reclaimed["attempts"], 3)
+            self.assertTrue(self.q.finish(reclaimed))
+
     def test_expired_extension(self):
         job = self.q.claim(now=10)
         self.assertFalse(self.q.extend(job, 100, now=70))
